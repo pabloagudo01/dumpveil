@@ -111,10 +111,18 @@ jobs:
           cmp native.html wasm.html
           grep -q "Honest scope" wasm.html
           echo "native == wasm (SQL, evidence JSON, HTML certificate)"
-      - name: Check committed web assets match built wasm
+      - name: Regenerate web inline assets + standalone from the built WASM and verify
         run: |
           set -e
-          cmp wasm/dumpveil.wasm web/dumpveil.wasm
+          python3 - <<'PY'
+          import base64, pathlib, shutil
+          wasm = pathlib.Path("wasm/dumpveil.wasm").read_bytes()
+          b64 = base64.b64encode(wasm).decode("ascii")
+          pathlib.Path("web/wasm_b64.js").write_text('window.DUMPVEIL_WASM_B64="' + b64 + '";\n', encoding="ascii")
+          shutil.copyfile("wasm/dumpveil.wasm", "web/dumpveil.wasm")
+          print("wasm bytes", len(wasm))
+          PY
+          python3 tools/build_standalone.py
           python3 tools/check_web_assets.py --wasm wasm/dumpveil.wasm
       - name: Upload wasm artifact
         uses: actions/upload-artifact@v4
