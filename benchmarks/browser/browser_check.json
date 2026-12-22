@@ -3,12 +3,12 @@
   "results": [
     {
       "label": "http",
-      "url": "http://127.0.0.1:53142/index.html",
+      "url": "http://127.0.0.1:53947/index.html",
       "engine_status": "engine v1.0.0 \u00b7 748 KB wasm \u00b7 ready",
       "wasm_size_label": "748 KB",
       "verdict_badge": "VERIFIED",
       "verdict_title": "Forensic self-audit passed",
-      "run_seconds": 0.72,
+      "run_seconds": 0.82,
       "stats": [
         [
           "47,268",
@@ -136,15 +136,15 @@
       },
       "request_count": 9,
       "requests": [
-        "http://127.0.0.1:53142/index.html",
-        "http://127.0.0.1:53142/styles.css",
-        "http://127.0.0.1:53142/wasm_b64.js",
-        "http://127.0.0.1:53142/demo_b64.js",
-        "http://127.0.0.1:53142/app.js",
-        "http://127.0.0.1:53142/favicon.svg",
-        "blob:http://127.0.0.1:53142/e5cc3a7d-10d1-4c2c-b834-04d36c6aef6a",
-        "blob:http://127.0.0.1:53142/0fdc47be-1bc9-402c-8dca-97bea342f95b",
-        "blob:http://127.0.0.1:53142/97f4c552-7c2c-4734-a3fe-f67ec147f924"
+        "http://127.0.0.1:53947/index.html",
+        "http://127.0.0.1:53947/styles.css",
+        "http://127.0.0.1:53947/wasm_b64.js",
+        "http://127.0.0.1:53947/demo_b64.js",
+        "http://127.0.0.1:53947/app.js",
+        "http://127.0.0.1:53947/favicon.svg",
+        "blob:http://127.0.0.1:53947/a5d49d7e-8d26-4bfc-916b-59a115f285fd",
+        "blob:http://127.0.0.1:53947/7a10aa4c-ba16-47f8-ad69-d9eddf514df1",
+        "blob:http://127.0.0.1:53947/02ea3bb0-bd87-4105-92a4-935e80260414"
       ],
       "external_requests": [],
       "console_errors": [],
@@ -159,7 +159,7 @@
       "wasm_size_label": "748 KB",
       "verdict_badge": "VERIFIED",
       "verdict_title": "Forensic self-audit passed",
-      "run_seconds": 0.69,
+      "run_seconds": 0.76,
       "stats": [
         [
           "47,268",
@@ -293,9 +293,9 @@
         "web/demo_b64.js",
         "web/app.js",
         "web/favicon.svg",
-        "blob:null/95fd8e1b-0b8b-44a2-baf9-e607a29d2591",
-        "blob:null/9172c928-d7fd-4492-a3bb-1518a880324b",
-        "blob:null/c91da02f-dc3c-436f-8707-b71bd7aabb3b"
+        "blob:null/e7ef40f3-3d38-4d4a-bf71-e453a0096069",
+        "blob:null/71b2fc94-7aa8-4b33-b091-232fe5b78bab",
+        "blob:null/9686d630-9e40-4022-8845-943dbd70a8bb"
       ],
       "external_requests": [],
       "console_errors": [],

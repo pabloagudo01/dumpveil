@@ -1405,7 +1405,7 @@ struct TOut { bool changed = false; bool is_str = false; bool is_null = false; s
 
 static bool transform_cell(EngineCtx& ctx, int ti, int ci, const Cell& cell, TOut& out) {
     out = TOut(); const Column& col = ctx.sc.tables[ti].cols[ci]; const std::string& rule = col.rule; int gi = col_global_index(ctx, ti, ci); ColMeta& m = ctx.cm[gi];
-    if (rule == "KEEP" || rule == "INLINE" && cell.kind != Cell::Str) return true;
+    if (rule == "KEEP" || (rule == "INLINE" && cell.kind != Cell::Str)) return true;
     if (cell.kind == Cell::Null) return true;
     std::string orig = (cell.kind == Cell::Str) ? cell.val : cell.raw;
     if (rule == "FPE") {
@@ -1711,7 +1711,7 @@ static int sanitize_attempt(EngineCtx& ctx, const std::string& input, Dialect d,
         std::string raw = s.substr(st.start, st.text_end - st.start);
         if (st.keyword == "CREATE") {
             std::string tn = create_table_name(raw, d); int ti = tn.empty() ? -1 : sc.find(tn);
-            if (ti >= 0) { uint64_t mx = 0; for (size_t c = 0; c < sc.tables[ti].cols.size(); ++c) if (sc.tables[ti].cols[c].rule == "FPE") mx = std::max(mx, ctx.cm[ctx.base[ti] + (int)c].out_max); if (mx > 0) raw = rewrite_auto_increment(raw, mx + 1); }
+            if (ti >= 0) { unsigned long long mx = 0; for (size_t c = 0; c < sc.tables[ti].cols.size(); ++c) if (sc.tables[ti].cols[c].rule == "FPE") mx = std::max(mx, ctx.cm[ctx.base[ti] + (int)c].out_max); if (mx > 0) raw = rewrite_auto_increment(raw, mx + 1); }
         } else if (st.keyword == "SELECT") {
             raw = rewrite_setval(raw, ctx);
         }
