@@ -18,7 +18,7 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, label: "linux-x64-gcc" }
-          - { os: macos-latest, label: "macos-arm64-clang" }
+          - { os: macos-15, label: "macos-arm64-clang" }
           - { os: windows-latest, label: "windows-x64-msvc" }
     steps:
       - uses: actions/checkout@v4
