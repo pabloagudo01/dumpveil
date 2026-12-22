@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pabloagudo01.github.io/dumpveil/sitemap.xml

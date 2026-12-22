@@ -1,0 +1,225 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (for example v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  linux-x64-gcc:
+    name: linux-x64-gcc
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with GCC (x86-64)
+        env:
+          CXX: g++
+          CXXFLAGS: "-O2 -std=c++17 -Wall -Wextra -DNDEBUG"
+        run: |
+          set -e
+          g++ --version | head -1
+          ./build.sh
+          file bin/dumpveil | tee /dev/stderr | grep -q "x86-64"
+      - name: Smoke test
+        run: sh tools/smoke_test.sh bin/dumpveil
+      - name: Stage release binary
+        run: |
+          set -e
+          mkdir -p dist
+          cp bin/dumpveil dist/dumpveil-linux-x64
+          chmod +x dist/dumpveil-linux-x64
+          file dist/dumpveil-linux-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dumpveil-linux-x64
+          path: dist/dumpveil-linux-x64
+          if-no-files-found: error
+
+  macos-arm64-clang:
+    name: macos-arm64-clang
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with Apple Clang (arm64)
+        env:
+          CXX: clang++
+          CXXFLAGS: "-O2 -std=c++17 -Wall -Wextra -DNDEBUG"
+        run: |
+          set -e
+          test "$(uname -m)" = "arm64"
+          clang++ --version | head -1
+          ./build.sh
+          file bin/dumpveil | tee /dev/stderr | grep -q "arm64"
+      - name: Smoke test
+        run: sh tools/smoke_test.sh bin/dumpveil
+      - name: Stage release binary
+        run: |
+          set -e
+          mkdir -p dist
+          cp bin/dumpveil dist/dumpveil-macos-arm64
+          chmod +x dist/dumpveil-macos-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dumpveil-macos-arm64
+          path: dist/dumpveil-macos-arm64
+          if-no-files-found: error
+
+  windows-x64-msvc:
+    name: windows-x64-msvc
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure (Visual Studio / MSVC, x64, Release)
+        shell: bash
+        run: |
+          set -e
+          cmake -S . -B build-msvc -A x64 -DCMAKE_BUILD_TYPE=Release
+          grep -m1 "CMAKE_CXX_COMPILER:" build-msvc/CMakeCache.txt || true
+      - name: Build
+        shell: bash
+        run: cmake --build build-msvc --config Release --parallel
+      - name: Stage release binary
+        shell: bash
+        run: |
+          set -e
+          mkdir -p dist
+          cp build-msvc/Release/dumpveil.exe dist/dumpveil-windows-x64.exe
+          ls -lh dist/dumpveil-windows-x64.exe
+          dumpbin /headers dist/dumpveil-windows-x64.exe 2>/dev/null | grep -iE "machine|8664|x64" | head -5 || true
+      - name: Smoke test on Windows (Git Bash)
+        shell: bash
+        run: sh tools/smoke_test.sh dist/dumpveil-windows-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dumpveil-windows-x64.exe
+          path: dist/dumpveil-windows-x64.exe
+          if-no-files-found: error
+
+  wasm-parity:
+    name: wasm-parity (wasi-sdk 35, native == wasm)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install wasi-sdk 35
+        run: |
+          set -e
+          curl -fsSL -o wasi-sdk.tar.gz https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-35/wasi-sdk-35.0-x86_64-linux.tar.gz
+          tar xzf wasi-sdk.tar.gz
+          mv wasi-sdk-35.0-x86_64-linux ../wasi-sdk
+          ls ../wasi-sdk/bin/clang++ ../wasi-sdk/share/wasi-sysroot/lib/wasm32-wasip1/noeh >/dev/null
+      - name: Build WASM module + WASI CLI
+        env:
+          WASI_SDK_PATH: ${{ github.workspace }}/../wasi-sdk
+        run: |
+          set -e
+          ./build_wasm.sh
+          test "$(strings -a wasm/dumpveil.wasm | grep -cE '/(Users|home)/' || true)" = "0"
+          test "$(strings -a build/dumpveil.wasi | grep -cE '/(Users|home)/' || true)" = "0"
+      - name: Native vs WASM parity (MySQL + PostgreSQL seeds)
+        run: |
+          set -e
+          ./build.sh
+          printf 'release-passphrase-not-a-secret' > pass.txt
+          for seed in tiny_mysql tiny_pg; do
+            ./bin/dumpveil sanitize --in "tests/fuzz_seeds/${seed}.sql" --out "native_${seed}.sql" --evidence "native_${seed}.json" --html "native_${seed}.html" --iterations 1000 --passphrase-file pass.txt
+            node tools/wasm_run.mjs "tests/fuzz_seeds/${seed}.sql" release-passphrase-not-a-secret 1000 0 "wasm_${seed}.sql" "wasm_${seed}.json" "wasm_${seed}.html"
+            cmp "native_${seed}.sql" "wasm_${seed}.sql"
+            cmp "native_${seed}.json" "wasm_${seed}.json"
+            cmp "native_${seed}.html" "wasm_${seed}.html"
+            grep -q "Honest scope" "wasm_${seed}.html"
+          done
+          echo "native == wasm for tiny_mysql and tiny_pg (SQL, JSON, HTML)"
+      - name: Regenerate web inline assets + standalone from the built WASM and verify
+        run: |
+          set -e
+          python3 - <<'PY'
+          import base64, pathlib, shutil
+          wasm = pathlib.Path("wasm/dumpveil.wasm").read_bytes()
+          b64 = base64.b64encode(wasm).decode("ascii")
+          pathlib.Path("web/wasm_b64.js").write_text('window.DUMPVEIL_WASM_B64="' + b64 + '";\n', encoding="ascii")
+          shutil.copyfile("wasm/dumpveil.wasm", "web/dumpveil.wasm")
+          print("wasm bytes", len(wasm))
+          PY
+          python3 tools/build_standalone.py
+          python3 tools/check_web_assets.py --wasm wasm/dumpveil.wasm
+          mkdir -p dist
+          cp wasm/dumpveil.wasm dist/dumpveil-1.0.0.wasm
+          cp build/dumpveil.wasi dist/dumpveil-1.0.0.wasi
+          cp web/standalone.html dist/dumpveil-1.0.0-standalone.html
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm-assets
+          path: dist/
+          if-no-files-found: error
+
+  publish-release:
+    name: publish-release (SHA256SUMS + assets verified by download)
+    needs: [linux-x64-gcc, macos-arm64-clang, windows-x64-msvc, wasm-parity]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download all built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Build SHA256SUMS
+        run: |
+          set -e
+          cd dist
+          ls -lh
+          sha256sum dumpveil-* > SHA256SUMS
+          cat SHA256SUMS
+      - name: Upload combined release assets artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: dist/
+          if-no-files-found: error
+      - name: Create or update GitHub Release and upload assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -e
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            if [ "${{ github.ref_type }}" = "tag" ]; then
+              gh release create "$TAG" --verify-tag --title "DumpVeil ${TAG#v}" --notes-file .github/RELEASE_NOTES.md
+            else
+              gh release create "$TAG" --target "$GITHUB_SHA" --title "DumpVeil ${TAG#v}" --notes-file .github/RELEASE_NOTES.md
+            fi
+          fi
+          gh release upload "$TAG" dist/* --clobber
+          gh release view "$TAG" --json url,assets --jq '.url, (.assets[] | "\(.name)  \(.size) bytes")'
+      - name: Verify all release assets by downloading SHA256SUMS back from the Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -e
+          mkdir -p release_verify
+          gh release download "$TAG" --dir release_verify --clobber
+          cd release_verify
+          ls -lh
+          sha256sum -c SHA256SUMS
+          test -f dumpveil-windows-x64.exe
+          test -f dumpveil-linux-x64
+          test -f dumpveil-macos-arm64
+          test -f dumpveil-1.0.0.wasm
+          test -f dumpveil-1.0.0-standalone.html
+          echo "Release assets verified by download against SHA256SUMS"

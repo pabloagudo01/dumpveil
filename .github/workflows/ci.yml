@@ -1,0 +1,125 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: native (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, label: "linux-x64-gcc" }
+          - { os: macos-latest, label: "macos-arm64-clang" }
+          - { os: windows-latest, label: "windows-x64-msvc" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure (CMake, C++17, Release)
+        shell: bash
+        run: |
+          set -e
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cmake -S . -B build-cmake -A x64 -DCMAKE_BUILD_TYPE=Release
+          elif [ "${{ runner.os }}" = "Linux" ]; then
+            cmake -S . -B build-cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
+          else
+            cmake -S . -B build-cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=clang++
+          fi
+      - name: Build
+        run: cmake --build build-cmake --config Release --parallel
+      - name: Smoke test (version + sanitize + honest-scope certificate + scan)
+        shell: bash
+        run: |
+          set -e
+          EXE="build-cmake/dumpveil"
+          if [ -f "build-cmake/Release/dumpveil.exe" ]; then EXE="build-cmake/Release/dumpveil.exe"; fi
+          sh tools/smoke_test.sh "$EXE"
+          echo "native smoke OK on ${{ matrix.label }}"
+
+  hardening:
+    name: hardening (ASan+UBSan fuzz + adversarial)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build CLI
+        run: ./build.sh
+      - name: Build sanitizer fuzz harness
+        run: ./tests/build_tests.sh
+      - name: Fuzz (3,000 mutations under ASan+UBSan; full local campaign is 12,000)
+        env:
+          ASAN_OPTIONS: abort_on_error=1:detect_leaks=0
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: ./bin/fuzz_harness 3000 tests/fuzz_seeds/tiny_mysql.sql tests/fuzz_seeds/tiny_pg.sql tests/fuzz_seeds/edge_cases.sql > fuzz_report.json
+      - name: Adversarial battery — 61 cases (60 rejects + 1 positive control)
+        run: python3 tools/adversarial.py
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: hardening-evidence
+          path: |
+            fuzz_report.json
+            tests/logs/adversarial.json
+
+  web-assets:
+    name: web assets (standalone rebuild + notices + no placeholders)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check web assets
+        run: |
+          set -e
+          python3 -m py_compile tools/*.py
+          python3 tools/check_web_assets.py
+
+  wasm:
+    name: wasm (wasi-sdk 35, reactor C ABI, native parity)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install wasi-sdk 35
+        run: |
+          set -e
+          curl -fsSL -o wasi-sdk.tar.gz https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-35/wasi-sdk-35.0-x86_64-linux.tar.gz
+          tar xzf wasi-sdk.tar.gz
+          mv wasi-sdk-35.0-x86_64-linux ../wasi-sdk
+          ls ../wasi-sdk/bin/clang++ ../wasi-sdk/share/wasi-sysroot/lib/wasm32-wasip1/noeh >/dev/null
+      - name: Build WASM module + WASI CLI
+        env:
+          WASI_SDK_PATH: ${{ github.workspace }}/../wasi-sdk
+        run: |
+          set -e
+          ./build_wasm.sh
+          test "$(strings -a wasm/dumpveil.wasm | grep -cE '/(Users|home)/' || true)" = "0"
+          ls -lh wasm/dumpveil.wasm build/dumpveil.wasi
+      - name: Native vs WASM parity (SQL, evidence JSON, HTML certificate)
+        run: |
+          set -e
+          ./build.sh
+          printf 'ci-passphrase-not-a-secret' > pass.txt
+          ./bin/dumpveil sanitize --in tests/fuzz_seeds/tiny_mysql.sql --out native.sql --evidence native.json --html native.html --iterations 1000 --passphrase-file pass.txt
+          node tools/wasm_run.mjs tests/fuzz_seeds/tiny_mysql.sql ci-passphrase-not-a-secret 1000 0 wasm.sql wasm.json wasm.html
+          cmp native.sql wasm.sql
+          cmp native.json wasm.json
+          cmp native.html wasm.html
+          grep -q "Honest scope" wasm.html
+          echo "native == wasm (SQL, evidence JSON, HTML certificate)"
+      - name: Check committed web assets match built wasm
+        run: |
+          set -e
+          cmp wasm/dumpveil.wasm web/dumpveil.wasm
+          python3 tools/check_web_assets.py --wasm wasm/dumpveil.wasm
+      - name: Upload wasm artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dumpveil-wasm
+          path: |
+            wasm/dumpveil.wasm
+            build/dumpveil.wasi

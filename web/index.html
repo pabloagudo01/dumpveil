@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DumpVeil — De-identify a production SQL dump in your browser. 0 bytes uploaded.</title>
+<meta name="description" content="DumpVeil turns a MySQL or PostgreSQL dump into restore-ready, de-identified SQL: keyed format-preserving PK/FK remapping, join closure, forensic certificate. C++17 in WebAssembly, 100% local, 0 network requests.">
+<meta name="canonical" href="https://pabloagudo01.github.io/dumpveil/">
+<meta name="theme-color" content="#0b1020">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DumpVeil — Your production dump. Zero personal data. Joins intact.">
+<meta property="og:description" content="Drop a MySQL or PostgreSQL dump. Every PII field remapped, every primary/foreign key rewritten consistently, joins verified. Runs entirely in your browser.">
+<meta property="og:url" content="https://pabloagudo01.github.io/dumpveil/">
+<meta property="og:image" content="https://pabloagudo01.github.io/dumpveil/og.svg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="DumpVeil — De-identify a SQL dump locally">
+<meta name="twitter:description" content="Restore-ready SQL de-identification with keyed FPE key remapping and a forensic certificate. 0 bytes uploaded.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "DumpVeil",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any (browser WebAssembly, macOS, Linux, Windows, WASI)",
+  "description": "100% local SQL-dump de-identification engine: keyed format-preserving PK/FK remapping, referential-integrity verification, forensic certificate. C++17 compiled to WebAssembly.",
+  "url": "https://pabloagudo01.github.io/dumpveil/",
+  "downloadUrl": "https://github.com/pabloagudo01/dumpveil/releases",
+  "codeRepository": "https://github.com/pabloagudo01/dumpveil",
+  "issueTracker": "https://github.com/pabloagudo01/dumpveil/issues",
+  "softwareVersion": "1.0.0",
+  "license": "https://opensource.org/license/mit",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+  "featureList": [
+    "Zero-upload local processing (no network code linked)",
+    "MySQL INSERT and PostgreSQL COPY/INSERT dump support",
+    "Keyed format-preserving permutation for numeric primary/foreign keys",
+    "Tokenisation of string keys with FK-closed domains",
+    "PII auto-detection and deterministic pseudonymisation",
+    "Independent verification pass: row parity, zero new FK orphans, residual-original audit",
+    "Deterministic evidence JSON and standalone HTML forensic certificate"
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#tool">Skip to the tool</a>
+
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="#" aria-label="DumpVeil home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b9dff"/><stop offset="1" stop-color="#3ddc97"/></linearGradient></defs><rect x="2" y="2" width="28" height="28" rx="8" fill="url(#lg)"/><path d="M9 11h14M9 16h9M9 21h14" stroke="#0b1020" stroke-width="2.4" stroke-linecap="round"/><circle cx="22.5" cy="16" r="3.2" fill="#0b1020"/></svg>
+      <span>DumpVeil</span>
+    </a>
+    <nav class="links" aria-label="Primary">
+      <a href="#tool">Browser app</a>
+      <a href="#how">How it works</a>
+      <a href="#compare">Why DumpVeil</a>
+      <a href="#cli">CLI</a>
+      <a href="#pro">Pro</a>
+      <a class="ghost" href="https://github.com/pabloagudo01/dumpveil" target="_blank" rel="noopener noreferrer">Source</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero wrap">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="dot"></span> C++17 → WebAssembly · 100% local · 0 bytes uploaded</div>
+    <h1>Your production dump.<br><span class="grad">Zero personal data.</span><br>Joins intact.</h1>
+    <p class="lead">DumpVeil turns a MySQL or PostgreSQL dump into <b>restore-ready, de-identified SQL</b>. It finds PII, remaps every primary &amp; foreign key with a keyed format-preserving permutation, proves the joins still close, and issues a forensic certificate — entirely inside this tab.</p>
+    <ul class="ticks">
+      <li>Numeric keys permuted in place — same tables, same constraints, same row counts</li>
+      <li>String keys tokenised across every FK domain — parent and child stay in sync</li>
+      <li>Independent verification pass: row parity, 0 new orphans, 0 residual originals</li>
+      <li>Deterministic: same dump + passphrase → byte-identical SQL and digests</li>
+    </ul>
+    <div class="hero-badges" aria-label="Properties">
+      <span>0 network requests</span><span>0 cookies</span><span>0 telemetry</span><span>MIT source</span>
+    </div>
+  </div>
+
+  <div class="tool-card" id="tool">
+    <div class="tool-head">
+      <div class="tool-title"><span class="live" id="engineDot"></span> <b>Local sanitizer</b></div>
+      <div class="tool-status mono" id="engineStatus">loading engine…</div>
+    </div>
+
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose or drop a SQL dump file">
+      <svg width="42" height="42" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="5" width="34" height="38" rx="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M24 15v13m0 0-5.5-5.5M24 28l5.5-5.5M15 35h18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="drop-main" id="dropLabel">Drop your <b>.sql</b> dump here</div>
+      <div class="drop-sub">or <u>choose a file</u> · MySQL <code>INSERT</code> or PostgreSQL <code>COPY</code>/<code>INSERT</code> · processed in memory, never uploaded</div>
+      <input type="file" id="file" accept=".sql,.txt,text/plain,application/sql" hidden>
+    </div>
+
+    <div class="file-chip" id="fileChip" hidden>
+      <span class="file-name mono" id="fileName"></span>
+      <span class="file-meta" id="fileMeta"></span>
+      <button type="button" class="x" id="clearFile" aria-label="Remove file">✕</button>
+    </div>
+
+    <div class="field-row">
+      <label for="passphrase">Passphrase <span class="hint">never stored or sent</span></label>
+      <div class="pass-wrap">
+        <input id="passphrase" type="password" autocomplete="new-password" spellcheck="false" placeholder="Long, unique phrase — keep it safe" aria-describedby="passNote">
+        <button type="button" id="togglePass" class="mini" aria-label="Show or hide passphrase">show</button>
+      </div>
+      <div class="note" id="passNote">Drives PBKDF2-HMAC-SHA256 → per-domain FPE / token keys. The passphrase is not in the SQL or the certificate.</div>
+    </div>
+
+    <div class="field-row two">
+      <div>
+        <label for="iterations">Key derivation</label>
+        <select id="iterations">
+          <option value="12000" selected>12,000 rounds — fast demo</option>
+          <option value="210000">210,000 rounds — recommended</option>
+        </select>
+      </div>
+      <div class="demo-btns">
+        <label>No dump handy? Real public data:</label>
+        <div class="btn-row">
+          <button type="button" class="mini" id="demoSakila">Sakila (MySQL)</button>
+          <button type="button" class="mini" id="demoEmployees">Employees (MySQL)</button>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="primary" id="runBtn" disabled>
+      <span id="runLabel">Sanitize locally</span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </button>
+    <div class="progress" id="progress" aria-hidden="true"><div class="bar" id="progressBar"></div></div>
+    <div class="run-note" id="runNote">Nothing leaves this device. Disconnect your network and it still works.</div>
+    <div class="notice" id="honestNotice" role="note"><b>Honest scope:</b> PII classification is heuristic — review the column list and evidence report before sharing any output. Key remapping is a deterministic local permutation, not a legal anonymisation certification (GDPR/HIPAA) and not a FIPS-validated cryptographic module.</div>
+    <div class="notice cli" id="sizeNotice" role="note"><b>Large dump (&gt; ~100–150 MB)?</b> Use the <a href="https://github.com/pabloagudo01/dumpveil/releases">native CLI (415 KB)</a> instead of this browser app. The in-browser WebAssembly engine runs in memory and is sized for tens of thousands of rows; browsers can hit RAM limits on large dumps.</div>
+    <div class="alert" id="alert" role="alert" hidden></div>
+  </div>
+</section>
+
+<section class="trust wrap" aria-label="How DumpVeil differs">
+  <div><b id="statWasmSize">—</b><span>engine bytes (WASM)</span></div>
+  <div><b>0</b><span>network calls in binary</span></div>
+  <div><b>0 B</b><span>uploaded, always</span></div>
+  <div><b>2</b><span>SQL dialects, both dump formats</span></div>
+  <div><b>100%</b><span>deterministic output</span></div>
+</section>
+
+<!-- RESULTS -->
+<section class="results wrap" id="results" hidden>
+  <div class="verdict" id="verdict">
+    <div class="verdict-badge" id="verdictBadge">VERIFIED</div>
+    <div>
+      <h2 id="verdictTitle">Forensic self-audit passed</h2>
+      <p id="verdictSub" class="muted"></p>
+    </div>
+  </div>
+
+  <div class="stat-grid" id="statGrid"></div>
+
+  <div class="result-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Referential integrity graph</h3>
+        <span class="muted small" id="graphSub"></span>
+      </div>
+      <div class="graph-wrap">
+        <svg id="fkGraph" role="img" aria-label="Foreign key graph of the sanitized schema"></svg>
+      </div>
+      <div class="graph-legend"><span><i class="sw sw-pii"></i> contains transformed columns</span><span><i class="sw sw-plain"></i> untouched</span><span><i class="sw sw-edge"></i> verified FK edge</span></div>
+      <div class="table-inspect" id="tableInspect" aria-live="polite"><span class="muted small">Click a table node to inspect its column rules.</span></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Before → after, straight from your bytes</h3>
+        <span class="muted small" id="swapSub"></span>
+      </div>
+      <div class="swap" id="swap"></div>
+      <div class="leakcheck" id="leakCheck"></div>
+    </div>
+  </div>
+
+  <div class="panel cert-panel">
+    <div class="panel-head">
+      <h3>Forensic certificate</h3>
+      <div class="dl-row">
+        <a class="dl primary-dl" id="dlSql" download="clean.sql">Download clean SQL</a>
+        <a class="dl" id="dlJson" download="evidence.json">Evidence JSON</a>
+        <a class="dl" id="dlHtml" download="certificate.html" target="_blank" rel="noopener">Open certificate</a>
+        <button type="button" class="dl" id="copyCli">Copy CLI command</button>
+      </div>
+    </div>
+    <div class="prov-grid" id="provGrid"></div>
+    <div class="hashes">
+      <div><span class="k">Input SHA-256</span><code id="hashIn" class="mono"></code></div>
+      <div><span class="k">Output SHA-256</span><code id="hashOut" class="mono"></code></div>
+    </div>
+    <div class="checks" id="checkList"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>Detected PII &amp; rules</h3>
+      <div class="filters" id="ruleFilters"></div>
+    </div>
+    <div id="tablesList" class="tables-list"></div>
+    <div class="warn-list" id="warnList"></div>
+  </div>
+</section>
+
+<!-- WHY -->
+<section class="wrap section" id="compare">
+  <div class="section-head">
+    <div class="eyebrow">Reality check</div>
+    <h2>Existing free browser tools stop at pasted snippets.</h2>
+    <p>We tested the incumbents with a real dump containing PII, a child table and foreign keys (see our public probe log). None of them returns something you can restore and join.</p>
+  </div>
+  <div class="table-scroll">
+    <table class="compare">
+      <thead><tr><th>Capability</th><th>Paste-based local SQL scrubbers <span class="muted">(e.g. Pryv)</span></th><th>Spreadsheet anonymizers <span class="muted">(e.g. NexusCalculator)</span></th><th class="us">DumpVeil</th></tr></thead>
+      <tbody>
+        <tr><td>Accepts a real <code>.sql</code> dump</td><td class="no">Paste only, snippet sized</td><td class="no">CSV / TSV / JSON / TXT / LOG — <b>not .sql</b></td><td class="yes">Yes — MySQL &amp; PostgreSQL</td></tr>
+        <tr><td>Restore-ready SQL output</td><td class="no">No — copy a snippet</td><td class="no">No — you export CSV slices by hand</td><td class="yes">Yes — load it back unchanged</td></tr>
+        <tr><td>Primary / foreign key remapping</td><td class="no">IDs left as 101, 102…</td><td class="no">No schema awareness</td><td class="yes">Keyed FPE (int) + FK-closed tokens (string)</td></tr>
+        <tr><td>Join closure proven after cleaning</td><td class="no">Not checked</td><td class="no">Not possible on slices</td><td class="yes">Every FK re-audited; 0 new orphans</td></tr>
+        <tr><td>Forensic evidence</td><td class="no">None</td><td class="no">None</td><td class="yes">Deterministic JSON + standalone HTML certificate</td></tr>
+        <tr><td>Partial-name &amp; partial-phone leakage</td><td class="no">Leaves names, area codes, surrogate keys</td><td class="warn">Column-name heuristics only</td><td class="yes">Whole-value pseudonyms + inline PII scrub in free text</td></tr>
+        <tr><td>Cost &amp; data residency</td><td class="yes">Free, local</td><td class="yes">Free, local</td><td class="yes">Free, local, MIT source, works offline</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="wrap section" id="how">
+  <div class="section-head">
+    <div class="eyebrow">Inside the engine</div>
+    <h2>Four passes. One file in, one verifiable pair out.</h2>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">01</span><h3>Parse the schema &amp; data</h3><p>A hand-written SQL lexer for MySQL and PostgreSQL reads <code>CREATE TABLE</code>, <code>ALTER TABLE</code>, partitions, <code>INSERT … VALUES</code> and <code>COPY … FROM stdin</code>. Unknown or ambiguous constructs fail closed — DumpVeil never passes through SQL it does not understand.</p></div>
+    <div class="step"><span class="n">02</span><h3>Classify columns &amp; unify key domains</h3><p>Names, types and sampled values identify emails, names, phones, addresses, IBANs, cards, IDs, secrets, DOBs… A disjoint-set structure merges every PK/FK pair, partition family and transitive chain into one key domain.</p></div>
+    <div class="step"><span class="n">03</span><h3>Permute, tokenise, rewrite</h3><p>Integer key domains get a 6-round balanced Feistel permutation over their exact type width (cycle-walked), so IDs stay numeric and injective. String key domains get keyed tokens at the narrowest column width. Other PII gets deterministic pseudonyms that avoid colliding with any original value.</p></div>
+    <div class="step"><span class="n">04</span><h3>Re-parse &amp; prove it</h3><p>The output is parsed again from scratch: row counts per table, FK link counts and orphan counts, residual-original fingerprint scan, inline PII pattern scan. Any violation is a hard refusal (exit 2), never a warning.</p></div>
+  </div>
+  <div class="engine-facts">
+    <div><b>FPE</b><span>balanced Feistel, 6 rounds, HMAC-SHA256-derived round keys per domain, cycle-walking to the type's valid range (signed/unsigned, 8–64 bit)</span></div>
+    <div><b>Fail-closed</b><span>no <code>INSERT … SET</code>, no <code>ON DUPLICATE KEY UPDATE</code>, no schema-less dumps, no mixed-type FK domains</span></div>
+    <div><b>Privacy hygiene</b><span>synthetic emails use <code>@dv.invalid</code>; phones use +1-555-01XX; cards use test BIN 400000; IBANs use test bank code 37040044</span></div>
+  </div>
+</section>
+
+<!-- CLI -->
+<section class="wrap section" id="cli">
+  <div class="cli-grid">
+    <div class="section-head">
+      <div class="eyebrow">Same engine, terminal edition</div>
+      <h2>Drop it into CI or your release runbook.</h2>
+      <p>The native CLI is a single C++17 binary with no network code linked. Windows, Linux, macOS, or WASI. Run it before a dump ever reaches a laptop.</p>
+      <ul class="ticks">
+        <li>Exit codes: <code>0</code> verified, <code>2</code> refused, <code>1</code> usage/IO</li>
+        <li><code>scan</code> mode emits JSON and SARIF 2.1.0 for code-scanning dashboards</li>
+        <li>Passphrase from env var, file, or stdin — never from argv</li>
+        <li>Native binary is ~415 KB — recommended for <code>.sql</code> files above ~100–150 MB (browser RAM limits)</li>
+      </ul>
+    </div>
+    <div class="code-card">
+      <div class="code-head"><span class="mono">bash</span><button type="button" class="mini" id="copyCli2">copy</button></div>
+<pre><code># 1. Dump production (read-only replica recommended)
+mysqldump --single-transaction -u root shop &gt; prod.sql
+
+# 2. De-identify locally — 0 bytes leave the machine
+DUMPVEIL_PASSPHRASE="$(cat ~/.dumpveil.key)" \
+  dumpveil sanitize --in prod.sql --out clean.sql \
+    --evidence clean.evidence.json \
+    --html     clean.certificate.html
+
+# 3. Restore the clean dump anywhere
+mysql -u root shop_dev &lt; clean.sql
+
+# 4. Hand the certificate to security / DPO
+open clean.certificate.html</code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- PRO -->
+<section class="wrap section" id="pro">
+  <div class="pro-card">
+    <div>
+      <div class="eyebrow">DumpVeil Pro · team edition</div>
+      <h2>Free for one dump at a time. Pro is for teams that ship data every day.</h2>
+      <p class="muted">The browser app and CLI stay free and MIT-licensed. Pro funds the hard parts: custom policy packs, deterministic cross-dump key continuity, SSO-gated key custody and audit-log export.</p>
+    </div>
+    <div class="pro-list">
+      <div><b>Policy packs</b><span>Bring your own classification rules (YAML → compiled), review diff before running.</span></div>
+      <div><b>Key custody &amp; rotation</b><span>KMS/HSM-backed passphrases, per-tenant key IDs, rotation without re-exporting data.</span></div>
+      <div><b>Pipeline integration</b><span>GitHub Action, GitLab component, pre-commit hook and signed evidence bundles.</span></div>
+      <div><b>Support</b><span>Priority responses, security review packet, invoice billing.</span></div>
+      <a class="primary pro-cta" href="https://github.com/pabloagudo01/dumpveil/issues/new?template=pro_inquiry.md&title=Pro%20%2F%20team%20inquiry" target="_blank" rel="noopener noreferrer">Ask about Pro <span class="arrow" aria-hidden="true">→</span></a>
+      <span class="muted small">Opens a GitHub issue in your browser. Nothing is sent from this page.</span>
+    </div>
+  </div>
+</section>
+
+<section class="wrap section faq" id="scope">
+  <h2>Honest scope, before you download</h2>
+  <div class="faq-grid">
+    <div><h3>What DumpVeil does not claim</h3><p>PII classification is heuristic (column names, types and value patterns): review the evidence report before sharing. Key remapping is a deterministic local permutation, not a legal anonymisation certification (GDPR/HIPAA) and not a FIPS-validated cryptographic module. Unclassified string columns are kept and reported as a scope limitation. SQL inside stored routines/triggers is copied (comments scrubbed) but not semantically rewritten. The certificate is a local self-audit, not a third-party legal opinion or a differential-privacy guarantee.</p></div>
+    <div><h3>What is verified</h3><p>For every supported dump: rows preserved per table, FK link counts unchanged, no new orphan rows, no original value remains in any global PII column, no inline email/card/IBAN/phone/SSN left in free text, and the whole output re-parses cleanly. If any check fails, no output file is written.</p></div>
+    <div><h3>Threat model</h3><p>Best for sharing production-like datasets with developers, QA, demo tenants and analytics vendors. A weak passphrase is the main risk: use ≥ 5 random words, keep it out of the dump's repo, and prefer 210,000 KDF rounds. Dumps above ~100–150 MB should use the native CLI (415 KB) to avoid browser RAM limits.</p></div>
+    <div><h3>Privacy of this page</h3><p>No cookies, no analytics, no fonts or scripts from third parties. The engine is one WebAssembly module inlined in this page (a raw copy is published as <code>dumpveil.wasm</code>). The passphrase and dump never touch <code>localStorage</code> or the network.</p></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <div class="brand"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="url(#lg)"/><path d="M9 11h14M9 16h9M9 21h14" stroke="#0b1020" stroke-width="2.4" stroke-linecap="round"/><circle cx="22.5" cy="16" r="3.2" fill="#0b1020"/></svg><span>DumpVeil</span></div>
+      <p class="muted small">Local SQL-dump de-identification. C++17 engine, WebAssembly front end, MIT licensed. Built for people who need a realistic dump without leaking one.</p>
+    </div>
+    <div><h4>Product</h4><a href="#tool">Browser app</a><a href="#how">How it works</a><a href="#cli">CLI</a><a href="#pro">Pro</a></div>
+    <div><h4>Proof</h4><a href="#compare">Comparison</a><a href="#scope">Scope &amp; threat model</a><a href="https://github.com/pabloagudo01/dumpveil" target="_blank" rel="noopener noreferrer">Source</a><a href="https://github.com/pabloagudo01/dumpveil/issues" target="_blank" rel="noopener noreferrer">Issues</a><a href="standalone.html">Standalone HTML (offline)</a><a href="dumpveil.wasm">Raw WASM module</a></div>
+    <div><h4>No network pledge</h4><span class="muted small">View source → search for <code>fetch(</code>, <code>XMLHttpRequest</code>, sockets. The engine binary imports no networking calls. External links above are plain navigation; the page loads nothing from them.</span></div>
+  </div>
+  <div class="wrap foot-bottom muted small"><span>© 2026 DumpVeil contributors. No cookies. No telemetry. No upload.</span><span>Engine v1.0.0</span></div>
+</footer>
+
+<noscript><div class="wrap"><p class="alert">DumpVeil runs its C++ engine in WebAssembly, so JavaScript is required. The CLI in the same repository offers identical behaviour.</p></div></noscript>
+
+<script src="wasm_b64.js"></script>
+<script src="demo_b64.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sanity-check the static site (files, notices, no network APIs, no placeholders)
+        run: |
+          set -e
+          test -f web/index.html
+          test -f web/wasm_b64.js
+          test -f web/demo_b64.js
+          test -f web/app.js
+          test -f web/dumpveil.wasm
+          test -f web/standalone.html
+          test -f web/robots.txt
+          test -f web/sitemap.xml
+          python3 tools/check_web_assets.py
+          echo "static site files present; standalone/notices verified; no network APIs in app.js"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4

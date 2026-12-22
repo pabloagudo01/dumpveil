@@ -1,0 +1,376 @@
+{
+  "pass": true,
+  "results": [
+    {
+      "label": "http",
+      "url": "http://127.0.0.1:53142/index.html",
+      "engine_status": "engine v1.0.0 \u00b7 748 KB wasm \u00b7 ready",
+      "wasm_size_label": "748 KB",
+      "verdict_badge": "VERIFIED",
+      "verdict_title": "Forensic self-audit passed",
+      "run_seconds": 0.72,
+      "stats": [
+        [
+          "47,268",
+          "rows preserved (before = after)"
+        ],
+        [
+          "17",
+          "PII columns classified"
+        ],
+        [
+          "162,565",
+          "key values permuted / tokenised"
+        ],
+        [
+          "121,759",
+          "FK links verified across 22 relations"
+        ],
+        [
+          "0 \u2192 0",
+          "FK orphan rows (new: 0)"
+        ],
+        [
+          "0",
+          "residual original PII values"
+        ]
+      ],
+      "hashes": {
+        "in": "ea245772f0ff838b5b75ed157748ac872516cd9268f8a54ced9f0f7719cb66c6",
+        "out": "dc18277ab495046a8b3b047667a77681d2c08890aa96f9908d29ab946a54a1b0"
+      },
+      "graph_nodes": 16,
+      "graph_edges": 22,
+      "swaps": [
+        "customer.email\nEMAIL \u00b7 row ~1\nMARY.SMITH@sakilacustomer.org\n\u2192\nu1e843bdbd3341e359f2bbe034116d4a2@dv.invalid",
+        "actor.first_name\nFIRST_NAME \u00b7 row ~1\nPENELOPE\n\u2192\nSiham",
+        "actor.actor_id\nFPE \u00b7 row ~1\n1\n\u2192\n56473",
+        "actor.last_name\nLAST_NAME \u00b7 row ~1\nGUINESS\n\u2192\nRios"
+      ],
+      "leak_spans": [
+        "250/250 real emails/cards from input absent from output",
+        "Engine residual scan: 0",
+        "FK orphans 0 \u2192 0",
+        "Row count 47,268 = 47,268"
+      ],
+      "checks": [
+        {
+          "name": "verdict VERIFIED",
+          "pass": true
+        },
+        {
+          "name": "0 external requests",
+          "pass": true
+        },
+        {
+          "name": "0 console errors",
+          "pass": true
+        },
+        {
+          "name": "0 page errors",
+          "pass": true
+        },
+        {
+          "name": "6 stats rendered",
+          "pass": true
+        },
+        {
+          "name": "FK graph has 16 nodes",
+          "pass": true
+        },
+        {
+          "name": "FK graph has 22 edges",
+          "pass": true
+        },
+        {
+          "name": "before/after pairs rendered",
+          "pass": true
+        },
+        {
+          "name": "table inspection works",
+          "pass": true
+        },
+        {
+          "name": "downloads have bytes",
+          "pass": true
+        },
+        {
+          "name": "honest-scope notice visible",
+          "pass": true
+        },
+        {
+          "name": "large-dump CLI notice visible",
+          "pass": true
+        }
+      ],
+      "tables_rendered": 7,
+      "warnings": [
+        "Scope note: 8 string column(s) were not classified as PII and were kept unchanged; review them or add explicit rules (scope limitation).",
+        "Scope note: PII classification is heuristic \u2014 review the evidence report and column list before sharing. Key remapping is deterministic and local; not a legal anonymisation certification (GDPR/HIPAA) and not a FIPS-validated cryptographic module."
+      ],
+      "inspect_rows": 4,
+      "honest_notice": "Honest scope: PII classification is heuristic \u2014 review the column list and evidence report before sharing any output. Key remapping is a deterministic local permutation, not a legal anonymisation certification (GDPR/HIPAA) and not a FIPS-validated cryptographic module.",
+      "size_notice": "Large dump (> ~100\u2013150 MB)? Use the native CLI (415 KB) instead of this browser app. The in-browser WebAssembly engine runs in memory and is sized for tens of thousands of rows; browsers can hit RAM limits on large dumps.",
+      "downloads": {
+        "dlSql": {
+          "name": "demo_sakila.clean.sql",
+          "type": "application/sql",
+          "bytes": 3855244,
+          "sha256": "1e234b78ae94aede2d099c394f7726618822df19d2ebc7a7c3931035e19732be",
+          "head": "-- MySQL dump 10.13  Distrib 5.7.24, for osx11.1 (x86_64)\n--\n-- Host: 127.0.0.1    Database: sakila\n-- -----------------"
+        },
+        "dlJson": {
+          "name": "demo_sakila.evidence.json",
+          "type": "application/json",
+          "bytes": 26432,
+          "sha256": "5a08457028084a625d79f68427105da3f8930bf60181836d3ce05ff9dd6895e6",
+          "head": "{\n  \"engine\": \"DumpVeil\",\n  \"engine_version\": \"1.0.0\",\n  \"ok\": true,\n  \"error\": \"\",\n  \"dialect\": \"mysql\",\n  \"input_sha25"
+        },
+        "dlHtml": {
+          "name": "demo_sakila.certificate.html",
+          "type": "text/html",
+          "bytes": 28986,
+          "sha256": "021f857e1cc5d51b815a4cdefc2dc3e14d9ab7b3c8e0f6fc9560e4a461e0ff74",
+          "head": "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-sc"
+        }
+      },
+      "request_count": 9,
+      "requests": [
+        "http://127.0.0.1:53142/index.html",
+        "http://127.0.0.1:53142/styles.css",
+        "http://127.0.0.1:53142/wasm_b64.js",
+        "http://127.0.0.1:53142/demo_b64.js",
+        "http://127.0.0.1:53142/app.js",
+        "http://127.0.0.1:53142/favicon.svg",
+        "blob:http://127.0.0.1:53142/e5cc3a7d-10d1-4c2c-b834-04d36c6aef6a",
+        "blob:http://127.0.0.1:53142/0fdc47be-1bc9-402c-8dca-97bea342f95b",
+        "blob:http://127.0.0.1:53142/97f4c552-7c2c-4734-a3fe-f67ec147f924"
+      ],
+      "external_requests": [],
+      "console_errors": [],
+      "page_errors": [],
+      "screenshot": "browser_http.png",
+      "pass": true
+    },
+    {
+      "label": "file",
+      "url": "web/index.html",
+      "engine_status": "engine v1.0.0 \u00b7 748 KB wasm \u00b7 ready",
+      "wasm_size_label": "748 KB",
+      "verdict_badge": "VERIFIED",
+      "verdict_title": "Forensic self-audit passed",
+      "run_seconds": 0.69,
+      "stats": [
+        [
+          "47,268",
+          "rows preserved (before = after)"
+        ],
+        [
+          "17",
+          "PII columns classified"
+        ],
+        [
+          "162,565",
+          "key values permuted / tokenised"
+        ],
+        [
+          "121,759",
+          "FK links verified across 22 relations"
+        ],
+        [
+          "0 \u2192 0",
+          "FK orphan rows (new: 0)"
+        ],
+        [
+          "0",
+          "residual original PII values"
+        ]
+      ],
+      "hashes": {
+        "in": "ea245772f0ff838b5b75ed157748ac872516cd9268f8a54ced9f0f7719cb66c6",
+        "out": "dc18277ab495046a8b3b047667a77681d2c08890aa96f9908d29ab946a54a1b0"
+      },
+      "graph_nodes": 16,
+      "graph_edges": 22,
+      "swaps": [
+        "customer.email\nEMAIL \u00b7 row ~1\nMARY.SMITH@sakilacustomer.org\n\u2192\nu1e843bdbd3341e359f2bbe034116d4a2@dv.invalid",
+        "actor.first_name\nFIRST_NAME \u00b7 row ~1\nPENELOPE\n\u2192\nSiham",
+        "actor.actor_id\nFPE \u00b7 row ~1\n1\n\u2192\n56473",
+        "actor.last_name\nLAST_NAME \u00b7 row ~1\nGUINESS\n\u2192\nRios"
+      ],
+      "leak_spans": [
+        "250/250 real emails/cards from input absent from output",
+        "Engine residual scan: 0",
+        "FK orphans 0 \u2192 0",
+        "Row count 47,268 = 47,268"
+      ],
+      "checks": [
+        {
+          "name": "verdict VERIFIED",
+          "pass": true
+        },
+        {
+          "name": "0 external requests",
+          "pass": true
+        },
+        {
+          "name": "0 console errors",
+          "pass": true
+        },
+        {
+          "name": "0 page errors",
+          "pass": true
+        },
+        {
+          "name": "6 stats rendered",
+          "pass": true
+        },
+        {
+          "name": "FK graph has 16 nodes",
+          "pass": true
+        },
+        {
+          "name": "FK graph has 22 edges",
+          "pass": true
+        },
+        {
+          "name": "before/after pairs rendered",
+          "pass": true
+        },
+        {
+          "name": "table inspection works",
+          "pass": true
+        },
+        {
+          "name": "downloads have bytes",
+          "pass": true
+        },
+        {
+          "name": "honest-scope notice visible",
+          "pass": true
+        },
+        {
+          "name": "large-dump CLI notice visible",
+          "pass": true
+        }
+      ],
+      "tables_rendered": 7,
+      "warnings": [
+        "Scope note: 8 string column(s) were not classified as PII and were kept unchanged; review them or add explicit rules (scope limitation).",
+        "Scope note: PII classification is heuristic \u2014 review the evidence report and column list before sharing. Key remapping is deterministic and local; not a legal anonymisation certification (GDPR/HIPAA) and not a FIPS-validated cryptographic module."
+      ],
+      "inspect_rows": 4,
+      "honest_notice": "Honest scope: PII classification is heuristic \u2014 review the column list and evidence report before sharing any output. Key remapping is a deterministic local permutation, not a legal anonymisation certification (GDPR/HIPAA) and not a FIPS-validated cryptographic module.",
+      "size_notice": "Large dump (> ~100\u2013150 MB)? Use the native CLI (415 KB) instead of this browser app. The in-browser WebAssembly engine runs in memory and is sized for tens of thousands of rows; browsers can hit RAM limits on large dumps.",
+      "downloads": {
+        "dlSql": {
+          "name": "demo_sakila.clean.sql",
+          "type": "application/sql",
+          "bytes": 3855244,
+          "sha256": "1e234b78ae94aede2d099c394f7726618822df19d2ebc7a7c3931035e19732be",
+          "head": "-- MySQL dump 10.13  Distrib 5.7.24, for osx11.1 (x86_64)\n--\n-- Host: 127.0.0.1    Database: sakila\n-- -----------------"
+        },
+        "dlJson": {
+          "name": "demo_sakila.evidence.json",
+          "type": "application/json",
+          "bytes": 26432,
+          "sha256": "5a08457028084a625d79f68427105da3f8930bf60181836d3ce05ff9dd6895e6",
+          "head": "{\n  \"engine\": \"DumpVeil\",\n  \"engine_version\": \"1.0.0\",\n  \"ok\": true,\n  \"error\": \"\",\n  \"dialect\": \"mysql\",\n  \"input_sha25"
+        },
+        "dlHtml": {
+          "name": "demo_sakila.certificate.html",
+          "type": "text/html",
+          "bytes": 28986,
+          "sha256": "021f857e1cc5d51b815a4cdefc2dc3e14d9ab7b3c8e0f6fc9560e4a461e0ff74",
+          "head": "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-sc"
+        }
+      },
+      "request_count": 9,
+      "requests": [
+        "web/index.html",
+        "web/styles.css",
+        "web/wasm_b64.js",
+        "web/demo_b64.js",
+        "web/app.js",
+        "web/favicon.svg",
+        "blob:null/95fd8e1b-0b8b-44a2-baf9-e607a29d2591",
+        "blob:null/9172c928-d7fd-4492-a3bb-1518a880324b",
+        "blob:null/c91da02f-dc3c-436f-8707-b71bd7aabb3b"
+      ],
+      "external_requests": [],
+      "console_errors": [],
+      "page_errors": [],
+      "screenshot": "browser_file.png",
+      "pass": true
+    },
+    {
+      "label": "upload_pagila",
+      "verdict": "VERIFIED",
+      "stats": [
+        [
+          "46,273",
+          "rows preserved (before = after)"
+        ],
+        [
+          "21",
+          "PII columns classified"
+        ],
+        [
+          "161,585",
+          "key values permuted / tokenised"
+        ],
+        [
+          "121,772",
+          "FK links verified across 42 relations"
+        ],
+        [
+          "0 \u2192 0",
+          "FK orphan rows (new: 0)"
+        ],
+        [
+          "0",
+          "residual original PII values"
+        ]
+      ],
+      "graph_nodes": 22,
+      "graph_edges": 42,
+      "swaps": [
+        "customer.email\nEMAIL \u00b7 row ~1\nMARY.SMITH@sakilacustomer.org\n\u2192\nub837a676c77d25900ca0c61193099ff6@dv.invalid",
+        "customer.first_name\nFIRST_NAME \u00b7 row ~1\nMARY\n\u2192\nBruna",
+        "customer.customer_id\nFPE \u00b7 row ~1\n1\n\u2192\n704396524",
+        "customer.last_name\nLAST_NAME \u00b7 row ~1\nSMITH\n\u2192\nFontaine"
+      ],
+      "tables": 8,
+      "external_requests": [],
+      "console_errors": [],
+      "request_count": 6,
+      "checks": [
+        {
+          "name": "upload verdict VERIFIED",
+          "pass": true
+        },
+        {
+          "name": "upload graph 22 nodes",
+          "pass": true
+        },
+        {
+          "name": "upload graph 42 edges",
+          "pass": true
+        },
+        {
+          "name": "upload swaps rendered",
+          "pass": true
+        },
+        {
+          "name": "upload 0 external requests",
+          "pass": true
+        },
+        {
+          "name": "upload 0 console errors",
+          "pass": true
+        }
+      ],
+      "pass": true
+    }
+  ]
+}
